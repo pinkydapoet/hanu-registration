@@ -6,7 +6,6 @@ import com.hanu.registration.repository.CourseRepository;
 import com.hanu.registration.repository.RegistrationRecordRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import java.util.Map;
 
 @Service
 public class RegistrationService {
@@ -18,14 +17,10 @@ public class RegistrationService {
     @Autowired
     private HanuScraperService scraperService;
 
-    public String register(String studentId, Long courseId, Map<String, String> cookies) {
+    public void register(String studentId, Long courseId, String token) {
         Course course = courseRepo.findById(courseId).orElseThrow();
 
-        if (!course.hasSlots()) {
-            throw new RuntimeException("Course is full!");
-        }
-
-        boolean hanuSuccess = scraperService.registerCourseOnPortal(course.getCourseCode(), cookies);
+        boolean hanuSuccess = scraperService.registerCourseOnPortal(course.getIdToHoc(), token);
         
         if (hanuSuccess) {
             course.setEnrolled(course.getEnrolled() + 1);
@@ -35,17 +30,16 @@ public class RegistrationService {
             record.setStudentId(studentId);
             record.setCourse(course);
             recordRepo.save(record);
-
-            return "Q-" + System.currentTimeMillis();
+        } else {
+            throw new RuntimeException("Thất bại");
         }
-        throw new RuntimeException("HANU Portal rejected registration (Conflict or Full).");
     }
 
-    public void drop(String studentId, Long courseId, Map<String, String> cookies) {
+    public void drop(String studentId, Long courseId, String token) {
         RegistrationRecord record = recordRepo.findByStudentIdAndCourseId(studentId, courseId);
         if (record != null) {
             Course course = record.getCourse();
-            boolean hanuSuccess = scraperService.dropCourseOnPortal(course.getCourseCode(), cookies);
+            boolean hanuSuccess = scraperService.dropCourseOnPortal(course.getIdToHoc(), token);
             
             if (hanuSuccess) {
                 course.setEnrolled(course.getEnrolled() - 1);

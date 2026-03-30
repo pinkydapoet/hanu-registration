@@ -8,13 +8,17 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import java.util.Map;
 
 @Controller
 public class AuthController {
 
     @Autowired
     private HanuScraperService scraperService;
+
+    @GetMapping("/")
+    public String home() {
+        return "redirect:/login";
+    }
 
     @GetMapping("/login")
     public String loginPage() {
@@ -23,15 +27,15 @@ public class AuthController {
 
     @PostMapping("/login")
     public String doLogin(@RequestParam String studentId, @RequestParam String password, HttpSession session, Model model) {
-        Map<String, String> cookies = scraperService.login(studentId, password);
+        String token = scraperService.loginAndGetToken(studentId, password);
         
-        if (cookies != null) {
+        if (token != null) {
             session.setAttribute("studentId", studentId);
-            session.setAttribute("hanuCookies", cookies);
+            session.setAttribute("jwtToken", token);
             return "redirect:/dashboard";
         }
         
-        model.addAttribute("error", "Login failed. Check credentials.");
+        model.addAttribute("error", "Đăng nhập thất bại.");
         return "login";
     }
     
